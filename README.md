@@ -98,7 +98,7 @@ The dashboard is at `http://<tailnet-ip>:8443/`. The admin token is in `secrets/
 `just smoke` builds and checks the stack without Tailscale. Full instructions:
 [docs/DEPLOY.md](docs/DEPLOY.md) (German).
 
-Development without containers needs Go 1.26.5, Make, a C toolchain for the race
+Development without containers needs Go 1.26.10, Make, a C toolchain for the race
 detector, and Node with pnpm for the frontend tests:
 
 ```sh
