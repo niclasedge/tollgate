@@ -19,7 +19,8 @@ const pinned = `{
      "context_length": 1000000, "max_completion_tokens": 128000,
      "thinking": {"zero_allowed": false, "dynamic_allowed": true, "levels": ["low", "medium", "high", "xhigh", "max"]},
      "supportedInputModalities": ["text", "image"], "supportedOutputModalities": ["text"]},
-    {"id": "claude-sonnet-5-5", "type": "claude", "display_name": "Claude Sonnet 5.5"}
+    {"id": "claude-sonnet-5-5", "type": "claude", "display_name": "Claude Sonnet 5.5", "context_length": 1000000,
+     "thinking": {"zero_allowed": true, "dynamic_allowed": true, "disable_type": "between_tools", "levels": ["low", "medium", "high", "xhigh", "max"]}}
   ],
   "gemini": [{"id": "gemini-x", "future_field": "a<b>&c"}],
   "meta": {"version": 7}
@@ -51,7 +52,7 @@ func TestBuildAddsOpus56AsCloneOfOpus55(t *testing.T) {
 	for _, m := range claude {
 		ids = append(ids, m["id"].(string))
 	}
-	if got := strings.Join(ids, ","); got != "claude-opus-5-5,claude-sonnet-5-5,claude-opus-5-6" {
+	if got := strings.Join(ids, ","); got != "claude-opus-5-5,claude-sonnet-5-5,claude-opus-5-6,claude-sonnet-5-6" {
 		t.Fatalf("claude ids = %s", got)
 	}
 	base, m := claude[0], claude[2]
@@ -67,6 +68,42 @@ func TestBuildAddsOpus56AsCloneOfOpus55(t *testing.T) {
 	mb, _ := json.Marshal(m)
 	if !bytes.Equal(bb, mb) {
 		t.Fatalf("clone differs from base:\n%s\n%s", mb, bb)
+	}
+}
+
+func TestBuildAddsSonnet56WithAdaptiveOnlyThinking(t *testing.T) {
+	out, err := build([]byte(pinned), additions)
+	if err != nil {
+		t.Fatal(err)
+	}
+	claude := decode(t, out)["claude"]
+	opus, sonnet, m := claude[0], claude[1], claude[3]
+	if m["id"] != "claude-sonnet-5-6" || m["display_name"] != "Claude Sonnet 5.6" {
+		t.Fatalf("entry = %v", m)
+	}
+	// Thinking comes from Opus 5.5: no zero budget, no between_tools.
+	tb, _ := json.Marshal(m["thinking"])
+	ob, _ := json.Marshal(opus["thinking"])
+	if !bytes.Equal(tb, ob) {
+		t.Fatalf("thinking = %s, want %s", tb, ob)
+	}
+	// Everything else equals Sonnet 5.5.
+	for _, e := range []map[string]any{sonnet, m} {
+		delete(e, "id")
+		delete(e, "display_name")
+		delete(e, "thinking")
+	}
+	sb, _ := json.Marshal(sonnet)
+	mb, _ := json.Marshal(m)
+	if !bytes.Equal(sb, mb) {
+		t.Fatalf("clone differs from base:\n%s\n%s", mb, sb)
+	}
+}
+
+func TestBuildFailsWithoutThinkingSource(t *testing.T) {
+	adds := []addition{{id: "claude-x", base: "claude-opus-5-5", name: "X", thinking: "claude-none"}}
+	if _, err := build([]byte(pinned), adds); err == nil {
+		t.Fatal("want error for missing thinking source")
 	}
 }
 

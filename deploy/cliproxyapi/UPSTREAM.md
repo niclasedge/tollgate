@@ -84,7 +84,7 @@ bbolt-Datei aus dem auth-dir. Neue Body-Eingriffe des Claude-Executors (zuletzt
 
 `catalog/main.go` erzeugt im Build aus dem eingebetteten `models.json` die Datei, die
 `models.catalog` in [`config.yaml`](config.yaml) lädt, und ergänzt Modelle, die der Pin
-nicht kennt (zuletzt `claude-opus-5-6`). Bei Updates prüfen: Gilt `models.catalog` mit
+nicht kennt (zuletzt `claude-opus-5-6`, `claude-sonnet-5-6`). Bei Updates prüfen: Gilt `models.catalog` mit
 absolutem Pfad weiter, liegt der Katalog noch unter `internal/registry/models/models.json`,
 und kennt der neue Pin ein Tabellenmodell inzwischen selbst? Dann dessen Eintrag entfernen;
 ist die Tabelle leer, auch Generator und `models.catalog` (ADR-0023).

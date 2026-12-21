@@ -27,22 +27,25 @@ also den eingebetteten Katalog.
 
 - `deploy/cliproxyapi/catalog/main.go` (nur Standardbibliothek) liest im Image-Build das
   eingebettete `internal/registry/models/models.json` am Pin. Es hängt fehlende Modelle als
-  Klon eines eingebetteten Eintrags derselben Generation an; dabei ändern sich nur ID und
-  Anzeigename. Kennt der Pin das Modell schon, bleibt der Eintrag unverändert. Fehlt die
+  Klon eines eingebetteten Eintrags derselben Generation an; dabei ändern sich nur ID,
+  Anzeigename und, wo nötig, der Thinking-Block aus einem benannten Eintrag. Kennt der Pin das Modell schon, bleibt der Eintrag unverändert. Fehlt die
   Basis, bricht der Build ab.
 - Erster Eintrag: `claude-opus-5-6` als Klon von `claude-opus-5-5`. Beide haben 1M Kontext,
   128K Ausgabe, nur adaptives Thinking von `low` bis `max` und Websuche.
+- Zweiter Eintrag: `claude-sonnet-5-6` als Klon von `claude-sonnet-5-5`, aber mit dem
+  Thinking-Block von `claude-opus-5-5`. Bei Sonnet 5.6 lässt sich Thinking nicht abschalten;
+  `between_tools` und `disabled` geben 400. Sonnet 5.5 erlaubt beides noch.
 - Das Image enthält die Datei unter `/usr/share/cli-proxy-api/models.json`; `config.yaml`
   setzt `models.catalog` darauf. `make cpa` schreibt dieselbe Datei nach `bin/models.json`,
   und der Smoke-Test lädt sie über `POST /v8/management/models/refresh`.
 - Codex- und Devin-Katalog bleiben durch `-local-model` eingebettet.
-- Der Meter berechnet Opus 5.6 mit den Preisen von Opus 5.5.
+- Der Meter berechnet Opus 5.6 und Sonnet 5.6 mit den Preisen von Opus 5.5 und Sonnet 5.5.
 - Aus dem lizenzlosen `router-for-me/models` wird nichts übernommen. Die Datei leitet sich
   aus dem MIT-lizenzierten eingebetteten Katalog ab.
 
 ## Folgen
 
-- Claude Code kann `claude-opus-5-6` über tollgate nutzen. Routing, Cloaking, Requests und
+- Claude Code kann `claude-opus-5-6` und `claude-sonnet-5-6` über tollgate nutzen. Routing, Cloaking, Requests und
   Egress bleiben unverändert; der CPA-Code bleibt ungepatcht.
 - Wie der Katalog geladen wird, ist jetzt Konfiguration. Ein Pin-Update prüft deshalb
   zusätzlich `models.catalog` und das Format von `models.json` (`UPSTREAM.md`).

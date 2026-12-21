@@ -38,6 +38,7 @@ var prices = map[string]Price{
 	"claude-opus-4-5":   {Input: 5000, Output: 25000, CacheRead: 500, CacheWrite: 6250},
 	"claude-opus-4-1":   {Input: 15000, Output: 75000, CacheRead: 1500, CacheWrite: 18750},
 	"claude-opus-4":     {Input: 15000, Output: 75000, CacheRead: 1500, CacheWrite: 18750},
+	"claude-sonnet-5-6": {Input: 2000, Output: 10000, CacheRead: 100, CacheWrite: 2500}, // same as 5.5 (#5)
 	"claude-sonnet-5-5": {Input: 2000, Output: 10000, CacheRead: 100, CacheWrite: 2500},
 	"claude-sonnet-5":   {Input: 2000, Output: 10000, CacheRead: 200, CacheWrite: 2500},
 	"claude-sonnet-4-6": {Input: 3000, Output: 15000, CacheRead: 300, CacheWrite: 3750},

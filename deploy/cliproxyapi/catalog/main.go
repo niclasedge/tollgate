@@ -18,14 +18,18 @@ import (
 	"os"
 )
 
-// addition is one model the pinned catalog lacks.
-type addition struct{ id, base, name string }
+// addition is one model the pinned catalog lacks. thinking, when set, names
+// the entry whose thinking block replaces the base's.
+type addition struct{ id, base, name, thinking string }
 
 // additions is fixed in order so the catalog stays byte-for-byte stable.
 var additions = []addition{
 	// Opus 5.6 matches Opus 5.5: 1M context, 128K output, adaptive-only
 	// thinking low..max, web search.
 	{id: "claude-opus-5-6", base: "claude-opus-5-5", name: "Claude Opus 5.6"},
+	// Sonnet 5.6 matches Sonnet 5.5 except thinking: it cannot be turned off
+	// (between_tools is a 400), so it takes Opus 5.5's adaptive-only block.
+	{id: "claude-sonnet-5-6", base: "claude-sonnet-5-5", name: "Claude Sonnet 5.6", thinking: "claude-opus-5-5"},
 }
 
 func main() {
@@ -62,20 +66,24 @@ func build(in []byte, adds []addition) ([]byte, error) {
 		return nil, fmt.Errorf("catalog has no claude section")
 	}
 	for _, a := range adds {
-		var base json.RawMessage
+		var base, thinking json.RawMessage
 		known := false
 		for _, raw := range claude {
 			var m struct {
-				ID string `json:"id"`
+				ID       string          `json:"id"`
+				Thinking json.RawMessage `json:"thinking"`
 			}
 			if err := json.Unmarshal(raw, &m); err != nil {
 				return nil, fmt.Errorf("decode claude entry: %w", err)
 			}
-			switch m.ID {
-			case a.id:
+			if m.ID == a.id {
 				known = true
-			case a.base:
+			}
+			if m.ID == a.base {
 				base = raw
+			}
+			if a.thinking != "" && m.ID == a.thinking {
+				thinking = m.Thinking
 			}
 		}
 		if known {
@@ -84,12 +92,18 @@ func build(in []byte, adds []addition) ([]byte, error) {
 		if base == nil {
 			return nil, fmt.Errorf("base %s for %s missing", a.base, a.id)
 		}
+		if a.thinking != "" && thinking == nil {
+			return nil, fmt.Errorf("thinking source %s for %s missing", a.thinking, a.id)
+		}
 		var entry map[string]json.RawMessage
 		if err := json.Unmarshal(base, &entry); err != nil {
 			return nil, fmt.Errorf("decode %s: %w", a.base, err)
 		}
 		entry["id"], _ = json.Marshal(a.id)
 		entry["display_name"], _ = json.Marshal(a.name)
+		if thinking != nil {
+			entry["thinking"] = thinking
+		}
 		clone, err := json.Marshal(entry)
 		if err != nil {
 			return nil, err

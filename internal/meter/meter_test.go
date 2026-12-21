@@ -141,6 +141,10 @@ func TestEveryPriceKeyResolvesToItself(t *testing.T) {
 	if p, _ := PriceFor("claude-opus-5-6"); p != prices["claude-opus-5-5"] {
 		t.Errorf("opus 5.6 not priced like opus 5.5: %+v", p)
 	}
+	// Sonnet 5.6 keeps the Sonnet 5.5 prices, not Sonnet 5's cache read (#5).
+	if p, _ := PriceFor("claude-sonnet-5-6"); p != prices["claude-sonnet-5-5"] {
+		t.Errorf("sonnet 5.6 not priced like sonnet 5.5: %+v", p)
+	}
 }
 
 func TestEventDataJoinsLines(t *testing.T) {
