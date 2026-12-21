@@ -11,4 +11,4 @@
 
 ## 2. Abschluss
 
-- [ ] 2.1 `make test` und `make lint` grün; Image neu gebaut und per IaC auf dem pi4 deployt; Anfragen an `claude-opus-5-6` und `claude-sonnet-5-6` liefern 200.
+- [x] 2.1 `make test` und `make lint` grün; Image neu gebaut und per IaC auf dem pi4 deployt; Anfragen an `claude-opus-5-6` und `claude-sonnet-5-6` liefern 200.
