@@ -3,6 +3,12 @@
 # from secret files. Never commit a rendered config.
 config-version: 8
 
+models:
+  # ADR-0023: pinned embedded catalog plus models the pin lacks, generated in
+  # the image build. A local file needs no egress; if it is missing CPA keeps
+  # the embedded catalog.
+  catalog: "/usr/share/cli-proxy-api/models.json"
+
 server:
   # Hard rule: CLIProxyAPI only listens on localhost.
   host: "127.0.0.1"

@@ -2,6 +2,7 @@ package upstream
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
 	"net"
@@ -54,7 +55,19 @@ func TestSmokeRealCLIProxyAPI(t *testing.T) {
 	ln.Close()
 	raw, err := os.ReadFile(cfg)
 	must(t, err)
-	must(t, os.WriteFile(cfg, []byte(strings.Replace(string(raw), "port: 8317", fmt.Sprintf("port: %d", port), 1)), 0o600))
+	rendered := strings.Replace(string(raw), "port: 8317", fmt.Sprintf("port: %d", port), 1)
+	// ADR-0023: `make cpa` writes the image's catalog next to the binary.
+	catalog, err := filepath.Abs(filepath.Join(filepath.Dir(bin), "models.json"))
+	must(t, err)
+	const imageCatalog = `catalog: "/usr/share/cli-proxy-api/models.json"`
+	if !strings.Contains(rendered, imageCatalog) {
+		t.Fatalf("config.yaml lacks %s", imageCatalog)
+	}
+	if _, err := os.Stat(catalog); err != nil {
+		t.Fatalf("catalog from make cpa missing: %v", err)
+	}
+	rendered = strings.Replace(rendered, imageCatalog, fmt.Sprintf("catalog: %q", catalog), 1)
+	must(t, os.WriteFile(cfg, []byte(rendered), 0o600))
 
 	cmd := exec.Command(bin, "-config", cfg)
 	cmd.Dir = dir
@@ -116,6 +129,35 @@ func TestSmokeRealCLIProxyAPI(t *testing.T) {
 	}
 	if got := get(mgmtKey); got != http.StatusOK {
 		t.Errorf("management with management key = %d, want 200", got)
+	}
+
+	// The configured catalog file loads and is valid (ADR-0023).
+	req, _ := http.NewRequest(http.MethodPost, base+"/v8/management/models/refresh", nil)
+	req.Header.Set("Authorization", "Bearer "+mgmtKey)
+	resp, err := http.DefaultClient.Do(req)
+	must(t, err)
+	b, _ := io.ReadAll(resp.Body)
+	resp.Body.Close()
+	t.Logf("models/refresh -> %d %s", resp.StatusCode, strings.TrimSpace(string(b)))
+	var refresh struct {
+		Catalogs map[string]struct {
+			Source    string `json:"source"`
+			Refreshed bool   `json:"refreshed"`
+			Error     string `json:"error"`
+		} `json:"catalogs"`
+	}
+	must(t, json.Unmarshal(b, &refresh))
+	found := false
+	for _, c := range refresh.Catalogs {
+		if c.Source == catalog {
+			found = true
+			if !c.Refreshed || c.Error != "" {
+				t.Errorf("catalog %s not loaded: %+v", catalog, c)
+			}
+		}
+	}
+	if resp.StatusCode != http.StatusOK || !found {
+		t.Errorf("models/refresh = %d without catalog %s", resp.StatusCode, catalog)
 	}
 }
 

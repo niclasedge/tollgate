@@ -1,0 +1,7 @@
+# DS-0002 (no USER in Dockerfile): deploy/cliproxyapi/Dockerfile starts as root
+# on purpose. The entrypoint only sets the egress rules (ADR-0017) and then
+# drops to the cpa user without capabilities via setpriv. The tollgate image
+# runs as non-root through docker-compose.yml (user: "10002:10002").
+DS-0002
+DS002
+AVD-DS-0002

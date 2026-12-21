@@ -13,7 +13,7 @@
   per `go install` aus dem gepinnten Upstream-Modul; es läuft als eigener Prozess und wird
   nicht in tollgate importiert (ADR-0001, ADR-0014). Pin und Update-Ablauf:
   `deploy/cliproxyapi/UPSTREAM.md`.
-- **Änderungen:** begrenzte Refresh-Barriere nur im temporären Image-Build (ADR-0016); Begründung in `cpa-refresh-barrier/PATCHES.md`. Kein Upstream-Code im Repository.
+- **Änderungen:** begrenzte Refresh-Barriere nur im temporären Image-Build (ADR-0016); Begründung in `cpa-refresh-barrier/PATCHES.md`. Der Build leitet aus dem eingebetteten MIT-Katalog eine Katalogdatei mit fehlenden Modellen ab (ADR-0023). Kein Upstream-Code im Repository.
 
 Die Copyright-Zeilen sind unverändert aus der `LICENSE` des Upstream übernommen
 (einschließlich der dortigen Schreibweise "2025-2005.9").

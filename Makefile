@@ -11,7 +11,8 @@ build:
 
 # Builds bin/cli-proxy-api from the pinned upstream commit like the image does:
 # a temporary module copy is the main module, so its replace directive applies
-# (ADR-0022), and the build-only bridge is applied. E.g. for the smoke test:
+# (ADR-0022), and the build-only bridge is applied. bin/models.json is the
+# catalog the image ships (ADR-0023). E.g. for the smoke test:
 # TOLLGATE_CPA_BIN=$PWD/bin/cli-proxy-api go test -run Smoke ./internal/upstream/
 cpa:
 	@test -n "$(CPA_VERSION)" || { echo "ARG CPA_VERSION missing in deploy/cliproxyapi/Dockerfile"; exit 1; }
@@ -21,6 +22,7 @@ cpa:
 			| sed -n 's/^[[:space:]]*"Dir": "\(.*\)",$$/\1/p') \
 		&& test -n "$$dir" && cp -R "$$dir" "$$src" && chmod -R u+w "$$src" \
 		&& sh deploy/cliproxyapi/bridge/apply.sh "$$src" \
+		&& (cd deploy/cliproxyapi/catalog && go run main.go "$$src/internal/registry/models/models.json" $(CURDIR)/bin/models.json) \
 		&& cd "$$src" && CGO_ENABLED=0 go build -ldflags="-s -w" -o $(CURDIR)/bin/cli-proxy-api ./cmd/server
 
 # Builds the frontend into web/dist (embedded by `make build`). Empties dist

@@ -137,6 +137,10 @@ func TestEveryPriceKeyResolvesToItself(t *testing.T) {
 	if p, _ := PriceFor("claude-fable-5-2"); p.CacheRead != 250 {
 		t.Errorf("fable 5.2 matched fable 5: %+v", p)
 	}
+	// Opus 5.6 keeps the Opus 5.5 prices and must not fall back to Opus 5 (#5).
+	if p, _ := PriceFor("claude-opus-5-6"); p != prices["claude-opus-5-5"] {
+		t.Errorf("opus 5.6 not priced like opus 5.5: %+v", p)
+	}
 }
 
 func TestEventDataJoinsLines(t *testing.T) {

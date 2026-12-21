@@ -22,13 +22,14 @@ type Price struct {
 // Claude Haiku 5.5 costs 5x for prompts over 100K tokens; reports sum usage
 // before pricing, so only the lower tier is listed and its cost is a lower
 // bound (#138). Claude Fable 5.2 is priced like Fable 5.1, as the CPA v8.0.63
-// catalog describes it (#3).
+// catalog describes it (#3). Claude Opus 5.6 keeps the Opus 5.5 prices (#5).
 var prices = map[string]Price{
 	"claude-fable-5-2":  {Input: 10000, Output: 50000, CacheRead: 250, CacheWrite: 12500},
 	"claude-fable-5-1":  {Input: 10000, Output: 50000, CacheRead: 250, CacheWrite: 12500},
 	"claude-mythos-5-1": {Input: 10000, Output: 50000, CacheRead: 250, CacheWrite: 12500},
 	"claude-fable-5":    {Input: 10000, Output: 50000, CacheRead: 1000, CacheWrite: 12500},
 	"claude-mythos-5":   {Input: 10000, Output: 50000, CacheRead: 1000, CacheWrite: 12500},
+	"claude-opus-5-6":   {Input: 4000, Output: 20000, CacheRead: 200, CacheWrite: 5000},
 	"claude-opus-5-5":   {Input: 4000, Output: 20000, CacheRead: 200, CacheWrite: 5000},
 	"claude-opus-5":     {Input: 5000, Output: 25000, CacheRead: 500, CacheWrite: 6250},
 	"claude-opus-4-8":   {Input: 5000, Output: 25000, CacheRead: 500, CacheWrite: 6250},

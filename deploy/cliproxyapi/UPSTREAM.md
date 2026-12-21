@@ -79,3 +79,12 @@ Schwelle oder die Header-Logik ändert. `server.kv-store.disabled: true` hält d
 bbolt-Datei aus dem auth-dir. Neue Body-Eingriffe des Claude-Executors (zuletzt
 `thinking.block_binding`) und neue ausgehende Ziele (zuletzt der xAI-Check gegen
 `registry.npmjs.org`, vom Egress-Filter verworfen) im ADR nachtragen.
+
+## Katalogdatei (#5, ADR-0023)
+
+`catalog/main.go` erzeugt im Build aus dem eingebetteten `models.json` die Datei, die
+`models.catalog` in [`config.yaml`](config.yaml) lädt, und ergänzt Modelle, die der Pin
+nicht kennt (zuletzt `claude-opus-5-6`). Bei Updates prüfen: Gilt `models.catalog` mit
+absolutem Pfad weiter, liegt der Katalog noch unter `internal/registry/models/models.json`,
+und kennt der neue Pin ein Tabellenmodell inzwischen selbst? Dann dessen Eintrag entfernen;
+ist die Tabelle leer, auch Generator und `models.catalog` (ADR-0023).

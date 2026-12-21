@@ -6,15 +6,18 @@
 FROM golang:1.26-bookworm@sha256:632dff7351799a5a9954a48dc06670ade72ee44e8c351cdc0e5a57af2fea21af AS builder
 ARG CPA_VERSION=6db7d4b839d86c5b24e17bbe73bcd4db18ef1b1a
 # MIT source stays in the build only; ADR-0016 adds the reviewed refresh barrier.
+# ADR-0023: the catalog generator adds models the pinned catalog lacks.
 COPY bridge /bridge
+COPY catalog/main.go /catalog/main.go
 RUN dir=$(go mod download -json github.com/router-for-me/CLIProxyAPI/v8@${CPA_VERSION} \
         | sed -n 's/^[[:space:]]*"Dir": "\(.*\)",$/\1/p') \
     && test -n "$dir" \
     && cp -a "$dir" /src-cpa && chmod -R u+w /src-cpa \
     && /bridge/apply.sh /src-cpa \
+    && mkdir -p /out \
+    && (cd /catalog && go run main.go /src-cpa/internal/registry/models/models.json /out/models.json) \
     && cd /src-cpa \
     && go test -race -run '^TestTollgatePause' ./sdk/cliproxy/auth \
-    && mkdir -p /out \
     && CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o /out/cli-proxy-api ./cmd/server \
     && cp LICENSE /out/LICENSE
 
@@ -26,6 +29,7 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=builder /out/cli-proxy-api /usr/local/bin/cli-proxy-api
 COPY --from=builder /out/LICENSE /usr/share/doc/cli-proxy-api/LICENSE
+COPY --from=builder /out/models.json /usr/share/cli-proxy-api/models.json
 COPY render-config.sh /usr/local/bin/render-config.sh
 COPY config.yaml /etc/cliproxyapi/config.template.yaml
 COPY entrypoint.sh /usr/local/bin/cpa-entrypoint
