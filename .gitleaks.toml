@@ -3,7 +3,7 @@ title = "tollgate gitleaks config"
 [extend]
 useDefault = true
 
-[allowlist]
+[[allowlists]]
 description = "Synthetic fixtures and public upstream identifiers; every entry is a documented fake or public value."
 paths = [
   # Redactor corpus and tests deliberately contain fake secrets to prove redaction.
@@ -20,3 +20,86 @@ regexes = [
   # Public OAuth client ID of the Claude Code CLI (not a secret).
   '''9d1c250a-e61b-44d9-88ed-5944d1962f5e''',
 ]
+
+# `security-gate deploy` scans a copy in a temp folder, where the anchored paths
+# above do not match. Each entry below allows one fake value in the named files
+# only (AND). A new value in the same file, or this value elsewhere, still blocks.
+# The class around the first character keeps the value from looking like a key here.
+
+[[allowlists]]
+description = "Redactor test case: made-up AWS key IDs"
+targetRules = ["aws-access-token"]
+condition = "AND"
+paths = [
+  '''(^|/)internal/redact/testdata/corpus/integration/two_aws_keys\.txtar$''',
+]
+regexes = ['''^[A]KIAEXAMPLE2EXAMPLE2$''']
+
+[[allowlists]]
+description = "Redactor test case: made-up token in a curl call"
+targetRules = ["curl-auth-header"]
+condition = "AND"
+paths = [
+  '''(^|/)internal/redact/testdata/corpus/integration/realistic_bash_output\.txtar$''',
+]
+regexes = ['''^[e]yJhbGciOiJIUzI1NiJ9\.eyJzdWIiOiJ4In0\.sigfake$''']
+
+[[allowlists]]
+description = "Redactor test case and the spec that quotes it: made-up value"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = [
+  '''(^|/)internal/redact/testdata/corpus/eu_pii/client_secret\.txtar$''',
+  '''(^|/)internal/redact/testdata/corpus/patterns/client_secret_basic\.txtar$''',
+  '''(^|/)openspec/changes/archive/2026-10-05-issue-84-client-secret-vorfilter/specs/redaction/spec\.md$''',
+  '''(^|/)openspec/specs/redaction/spec\.md$''',
+]
+regexes = ['''^[a]bcdef1234567890$''']
+
+[[allowlists]]
+description = "Redactor test case: made-up value"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = [
+  '''(^|/)internal/redact/testdata/corpus/eu_pii/openai_key\.txtar$''',
+]
+regexes = ['''^[s]k-proj-abcdefghij1234567890$''']
+
+[[allowlists]]
+description = "Redactor test case: made-up value"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = [
+  '''(^|/)internal/redact/testdata/corpus/integration/pipe_simple\.txtar$''',
+  '''(^|/)internal/redact/testdata/corpus/patterns/openai_key\.txtar$''',
+  '''(^|/)internal/redact/testdata/corpus/redactor/known_secrets\.txtar$''',
+]
+regexes = ['''^[s]k-proj-abcdefghij1234567890XYZ$''']
+
+[[allowlists]]
+description = "Redactor test case: made-up value"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = [
+  '''(^|/)internal/redact/testdata/corpus/patterns/auth_header_x_api_key\.txtar$''',
+]
+regexes = ['''^[a]bc123def456$''']
+
+[[allowlists]]
+description = "Redactor test case: made-up value"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = [
+  '''(^|/)internal/redact/testdata/corpus/patterns/ps_secret_refresh_token\.txtar$''',
+]
+regexes = ['''^[a]bcdef12345xyz$''']
+
+[[allowlists]]
+description = "Redactor test case: the public jwt.io sample token"
+targetRules = ["jwt", "generic-api-key"]
+condition = "AND"
+paths = [
+  '''(^|/)internal/redact/testdata/corpus/red_team/jwt_in_authorization_header\.txtar$''',
+  '''(^|/)internal/redact/testdata/corpus/red_team/jwt_three_segments\.txtar$''',
+]
+regexes = ['''^[e]yJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9\.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4ifQ\.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c$''']
