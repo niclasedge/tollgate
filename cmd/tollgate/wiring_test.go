@@ -165,3 +165,18 @@ func TestWiringFrontendAdminAPIAndProxy(t *testing.T) {
 		t.Fatalf("blocked client = %d", code)
 	}
 }
+
+// GET /status is wired behind the client key: neither a missing nor a wrong
+// key nor the admin token opens it. Without account management a valid key
+// gets 503 (#140).
+func TestStatusEndpointNeedsClientKey(t *testing.T) {
+	e := startAcceptance(t)
+	for name, bearer := range map[string]string{"missing": "", "wrong": "tg_wrong", "admin token": e.admin} {
+		if code, body := call(t, http.MethodGet, e.base+"/status", bearer, ""); code != http.StatusUnauthorized {
+			t.Errorf("%s key: %d %s", name, code, body)
+		}
+	}
+	if code, body := call(t, http.MethodGet, e.base+"/status", e.key, ""); code != http.StatusServiceUnavailable {
+		t.Errorf("client key: %d %s", code, body)
+	}
+}

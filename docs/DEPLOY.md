@@ -41,6 +41,18 @@ export ANTHROPIC_AUTH_TOKEN=tg_...
 claude
 ```
 
+Mit denselben beiden Variablen lesen Skripte den Abo-Stand (aktiver und inaktive
+Accounts, 5-h- und 7-Tage-Fenster in Prozent mit Minuten bis zum Reset, `auth` und
+`relogin_required`). Jedes Fenster nennt in `observed_at` seinen Messzeitpunkt. tollgate
+antwortet selbst und leitet die Anfrage nicht weiter; ältere Werte fragt es wie das
+Frontend höchstens alle 5 Minuten neu ab (#140):
+
+```sh
+curl -s -H "Authorization: Bearer $ANTHROPIC_AUTH_TOKEN" "$ANTHROPIC_BASE_URL/status" | jq
+curl -s -H "Authorization: Bearer $ANTHROPIC_AUTH_TOKEN" "$ANTHROPIC_BASE_URL/status?format=text"
+# * Haupt <a@example.org> 5h 42% reset 1h30m 7d 12% reset 2d0h auth valid
+```
+
 ## Betrieb
 
 | Befehl | Wirkung |

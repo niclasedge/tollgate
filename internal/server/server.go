@@ -92,6 +92,9 @@ type Options struct {
 	AccountResponseObserver func(string, http.Header)
 	// Frontend serves GET/HEAD of "/", "/index.html", "/favicon.svg" and "/assets/" (optional).
 	Frontend http.Handler
+	// Status serves GET /status for client scripts after the client-key check
+	// (#140). Without it /status answers 503.
+	Status http.Handler
 }
 
 // Server forwards requests to CLIProxyAPI after running the pipeline.
@@ -104,6 +107,7 @@ type Server struct {
 	observe       func(store.Trace)
 	onResp        func(http.Header)
 	onAccountResp func(string, http.Header)
+	status        http.Handler
 	runner        *pipeline.Runner
 	store         Store
 	base          string
@@ -134,7 +138,7 @@ func New(o Options) (*Server, error) {
 		tr = t
 	}
 	s := &Server{accountGate: o.AccountGate, accountReady: o.AccountReady, accountID: o.AccountID,
-		admin: o.Admin, frontend: o.Frontend, observe: o.TraceObserver, onResp: o.ResponseObserver, onAccountResp: o.AccountResponseObserver,
+		admin: o.Admin, frontend: o.Frontend, observe: o.TraceObserver, onResp: o.ResponseObserver, onAccountResp: o.AccountResponseObserver, status: o.Status,
 		runner: o.Runner, store: o.Store,
 		base: "http://" + strings.TrimPrefix(strings.TrimRight(o.UpstreamURL, "/"), "http://"),
 		key:  o.UpstreamKey, maxBody: o.MaxBodyBytes, log: o.Logger,
@@ -208,6 +212,8 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case s.frontend != nil && (r.Method == http.MethodGet || r.Method == http.MethodHead) &&
 		(p == "/" || p == "/index.html" || p == "/favicon.svg" || strings.HasPrefix(p, "/assets/")):
 		s.frontend.ServeHTTP(w, r)
+	case p == "/status" && (r.Method == http.MethodGet || r.Method == http.MethodHead):
+		s.serveStatus(w, r)
 	default:
 		s.serveProxy(w, r)
 	}

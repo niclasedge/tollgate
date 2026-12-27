@@ -27,6 +27,7 @@ import (
 	"github.com/niclasedge/tollgate/internal/redact"
 	"github.com/niclasedge/tollgate/internal/redactcfg"
 	"github.com/niclasedge/tollgate/internal/server"
+	"github.com/niclasedge/tollgate/internal/status"
 	"github.com/niclasedge/tollgate/internal/store"
 	"github.com/niclasedge/tollgate/internal/upstream"
 	"github.com/niclasedge/tollgate/web"
@@ -173,10 +174,12 @@ func serve(ctx context.Context, args []string, stderr io.Writer, getenv func(str
 	var accountReady func(context.Context) error
 	var accountID func(context.Context) (string, error)
 	var accountResponseObserver func(string, http.Header)
+	var statusHandler http.Handler
 	if accountManager != nil {
 		accountReady = accountManager.Initialize
 		accountID = accountManager.ActiveID
 		accountResponseObserver = accountManager.ObserveUsage
+		statusHandler = status.Handler(accountManager, time.Now)
 	}
 	srv, err = server.New(server.Options{
 		AccountGate: accountGate, AccountReady: accountReady, AccountID: accountID, Runner: runner, Store: st, UpstreamURL: cfg.Upstream.URL, UpstreamKey: cpaKey, Logger: logger,
@@ -185,6 +188,7 @@ func serve(ctx context.Context, args []string, stderr io.Writer, getenv func(str
 		ResponseObserver:        limits.Observe,
 		AccountResponseObserver: accountResponseObserver,
 		Frontend:                web.Handler(),
+		Status:                  statusHandler,
 	})
 	if err != nil {
 		return fail(err)
