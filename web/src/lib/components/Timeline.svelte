@@ -1,8 +1,10 @@
 <script lang="ts">
   // Stage timeline of one request: what every pipeline stage did, plus the
-  // return path. Everything shown is redacted data from the store.
+  // return path. Everything shown is redacted data from the store,
+  // except a value revealed on right click (ADR-0018).
   import { api } from '../api';
   import { formatTokens } from '../format';
+  import RevealMask from './RevealMask.svelte';
   import type { StageDetail, TraceDetail } from '../types/dashboard';
 
   // status reloads the detail when a running request finishes.
@@ -51,7 +53,8 @@
   }
 
   // One row per placeholder: type, placeholder, mask (issue #112) and count.
-  // The mask is computed by the redact stage; the value never gets here.
+  // The mask is computed by the redact stage; the value gets here only
+  // through RevealMask (ADR-0018).
   function rows(s: StageDetail): Array<{ key: string; type: string; ph: string; mask: string; n: number }> {
     const m = new Map<string, { key: string; type: string; ph: string; mask: string; n: number }>();
     for (const x of s.matches) {
@@ -101,7 +104,7 @@
                 <tr>
                   <td>{r.type}</td>
                   <td class="mono">{r.ph || '–'}</td>
-                  <td class="mono" title="Maske">{r.mask || '–'}</td>
+                  <td class="mono"><RevealMask traceId={id} type={r.type} placeholder={r.ph} mask={r.mask} /></td>
                   <td class="num muted">{r.n} ×</td>
                 </tr>
               {/each}

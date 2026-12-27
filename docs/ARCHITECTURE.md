@@ -97,7 +97,8 @@ Details: [ADR-0006](adr/0006-platzhalter-sitzungen-rueckweg.md).
   - Nummeriert wird nach erstem Auftreten im Request, pro Typ.
   - Der Verlauf wächst nur nach hinten, deshalb ergibt jeder Turn dieselben Platzhalter für
     den Präfix.
-  - Die Zuordnung lebt nur im RAM und nur bis zum Ende des Antwort-Streams.
+  - Die Zuordnung lebt nur im RAM und nur bis zum Ende des Antwort-Streams. Einzelne Werte
+    bleiben zum Aufdecken höchstens 1 h im RAM ([ADR-0018](adr/0018-maske-aufdecken-ram.md)).
 - **Assistant-Text und `tool_use.input` im Verlauf werden erneut redigiert.** So wird der
   Klartext, den der Rückweg eingesetzt hat, wieder zum selben Platzhalter, den das Modell
   erzeugt hat.
@@ -134,7 +135,7 @@ Details: [ADR-0001](adr/0001-cliproxyapi-als-eigener-prozess.md),
 | In Logs, DB und Frontend nur redigierte Daten | [0009](adr/0009-authentifizierung-und-geheimnisse.md) | Traces aus der redigierten Fassung, Treffer ohne Werte, `slog`-Maskierung, Abbruch statt ungefiltertem Weiterleiten | Leck-Test über SQLite-Datei, Logs und `/api/*` (#17) |
 | tollgate nur an Tailnet-IP, CLIProxyAPI nur an localhost | [0001](adr/0001-cliproxyapi-als-eigener-prozess.md), [0008](adr/0008-konfigurationsschema.md), [0009](adr/0009-authentifizierung-und-geheimnisse.md) | Startprüfung von `listen` und `upstream.url`, `server.host: 127.0.0.1` in der CPA-Vorlage | Unit-Test der Startprüfung (#2/#6), Prüfung der Konfigurationsvorlage (#3) |
 | Im auth-dir nur die Token-Datei des aktiven Accounts; Frontend zeigt aktiven Account | [0001](adr/0001-cliproxyapi-als-eigener-prozess.md) | Health-Check über die Management-API, Fehler bei mehr als einer Datei | Integrationstest mit Mock-Management-API (#10) |
-| Geheimnis-Zuordnung nur im RAM | [0006](adr/0006-platzhalter-sitzungen-rueckweg.md) | Zuordnung nur für die Dauer des Requests, nie gespeichert | Leck-Test (#17) |
+| Geheimnis-Zuordnung nur im RAM | [0006](adr/0006-platzhalter-sitzungen-rueckweg.md), [0018](adr/0018-maske-aufdecken-ram.md) | Zuordnung nur für die Dauer des Requests, einzelne Werte zum Aufdecken höchstens 1 h, nie auf Platte | Leck-Test (#17), Ablauf ohne Verkehr (`internal/reveal`) |
 | Neue Regeln nur für neue Sitzungen | [0006](adr/0006-platzhalter-sitzungen-rueckweg.md), [0008](adr/0008-konfigurationsschema.md) | Pinning der Version in `sessions` | Cache-Test mit Konfigurationsänderung mitten in der Sitzung (#17) |
 | Wortliste vertraulich: verschlüsselt, maskiert, nie geloggt | [0008](adr/0008-konfigurationsschema.md), [0009](adr/0009-authentifizierung-und-geheimnisse.md) | AES-256-GCM, maskierte Diffs, Export-Warnung | Unit-Tests Verschlüsselung und Maskierung (#15) |
 

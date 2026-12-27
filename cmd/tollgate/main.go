@@ -26,6 +26,7 @@ import (
 	"github.com/niclasedge/tollgate/internal/pipeline"
 	"github.com/niclasedge/tollgate/internal/redact"
 	"github.com/niclasedge/tollgate/internal/redactcfg"
+	"github.com/niclasedge/tollgate/internal/reveal"
 	"github.com/niclasedge/tollgate/internal/server"
 	"github.com/niclasedge/tollgate/internal/status"
 	"github.com/niclasedge/tollgate/internal/store"
@@ -169,6 +170,9 @@ func serve(ctx context.Context, args []string, stderr io.Writer, getenv func(str
 	auth.RegisterClientRoutes(adminMux, st, logger)
 	dash.Register(adminMux)
 	runtimeConfig.Register(adminMux)
+	// Values behind the masks, RAM only for at most 1 h (ADR-0018).
+	reveals := reveal.New(reveal.Options{})
+	reveal.Register(adminMux, reveals, logger)
 	pub := dashboard.NewPublisher(broker, st)
 	defer pub.Close()
 	var accountReady func(context.Context) error
@@ -188,6 +192,7 @@ func serve(ctx context.Context, args []string, stderr io.Writer, getenv func(str
 		ResponseObserver:        limits.Observe,
 		AccountResponseObserver: accountResponseObserver,
 		Frontend:                web.Handler(),
+		Reveal:                  reveals,
 		Status:                  statusHandler,
 	})
 	if err != nil {

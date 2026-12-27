@@ -33,9 +33,10 @@ verbindlich: `docs/standards.md`, `docs/ops-lab.md`.
   `tool_result` anfassen.
 - Unbekannte Content-Typen und Felder werden unverändert durchgereicht. JSON wird so
   verarbeitet, dass nicht modellierte Felder nicht verloren gehen.
-- In Logs, DB und Frontend landen nur redigierte Daten, nie Klartext-Geheimnisse. Einzige
-  Ausnahme: „Bearbeiten“ der Kunden-, Vornamen- und Nachnamenliste nach ADR-0021 (Klartext
-  nur auf ausdrücklichen Klick im Frontend).
+- In Logs, DB und Frontend landen nur redigierte Daten, nie Klartext-Geheimnisse. Ausnahmen:
+  das Aufdecken einer Maske nach ADR-0018 (Klarwert höchstens 1 h im RAM, nur auf
+  ausdrückliche Anfrage im Frontend) und „Bearbeiten“ der Kunden-, Vornamen- und
+  Nachnamenliste nach ADR-0021 (Klartext nur auf ausdrücklichen Klick im Frontend).
 - tollgate bindet nur an die Tailnet-IP, CLIProxyAPI nur an `localhost`. Im Container gilt
   das für den von Docker veröffentlichten Socket auf der Tailnet-IP des Hosts (ADR-0013).
 - Im auth-dir von CLIProxyAPI liegt immer nur die Token-Datei des aktiven Accounts.

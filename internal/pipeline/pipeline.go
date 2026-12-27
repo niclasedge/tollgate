@@ -70,7 +70,8 @@ type Request struct {
 	// Placeholders maps each placeholder the redact stage put into Body to
 	// its plaintext (ADR-0006). It lives only in RAM for the lifetime of the
 	// request, is used by the return path (#14) and must never be logged,
-	// stored or serialized.
+	// stored or serialized. The reveal store copies single values out of it
+	// for at most 1 h, also in RAM only (ADR-0018).
 	Placeholders map[string]string `json:"-"`
 
 	report stageReport // reset by the runner before every stage

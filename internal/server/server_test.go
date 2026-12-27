@@ -108,6 +108,7 @@ type proxyOpts struct {
 	logger   *slog.Logger
 	observe  func(store.Trace)
 	onResp   func(http.Header)
+	reveal   Revealer
 }
 
 func newProxy(t *testing.T, up *mockUpstream, o proxyOpts, stages ...pipeline.Stage) *httptest.Server {
@@ -130,6 +131,7 @@ func newProxy(t *testing.T, up *mockUpstream, o proxyOpts, stages ...pipeline.St
 		Logger:           logger,
 		TraceObserver:    o.observe,
 		ResponseObserver: o.onResp,
+		Reveal:           o.reveal,
 	})
 	if err != nil {
 		t.Fatal(err)

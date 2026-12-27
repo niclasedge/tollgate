@@ -2,6 +2,7 @@
 import type { CostReport, PerfReport, RedactionList, SpeedtestResponse, Status, TraceDetail, TraceList } from './types/dashboard';
 import type { DryRunResult, Issue, TestResult as FilterTestResult, VersionDetail, VersionInfo, VersionList, WordOps } from './types/redactcfg';
 import type { ClientInfo, CreateClientResponse, ListClientsResponse, ClientResponse } from './types/auth';
+import type { RevealResponse } from './types/reveal';
 import type { Account, UsageSnapshot, SwitchStatus, ListResponse, Login, Activation, TestResult } from './types/accounts';
 import { auth, logout } from './auth.svelte';
 
@@ -84,6 +85,8 @@ export function createApi(o: ApiOptions) {
     speedtest: (models: string[]): Promise<SpeedtestResponse> => request('POST', '/api/speedtest', { models, confirm: true }),
     traceDetail: (id: string): Promise<TraceDetail> => request('GET', `/api/traces/${enc(id)}`),
     redactions: (limit: number): Promise<RedactionList> => request('GET', `/api/redactions?limit=${limit}`),
+    /** Plaintext behind a mask (ADR-0018): RAM only, at most 1 h; keep it only for display. */
+    reveal: (trace_id: string, placeholder: string): Promise<RevealResponse> => request('POST', '/api/reveal', { trace_id, placeholder }),
     async configSchema(): Promise<unknown> {
       return (await send('GET', '/api/config/schema')).json();
     },

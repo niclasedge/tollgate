@@ -41,8 +41,10 @@ Design rules that the code and tests enforce (details in `docs/ARCHITECTURE.md`,
   prompt cache valid.
 - If a stage fails or the body is not valid JSON, the request is rejected. It is never
   forwarded unfiltered.
-- The placeholder mapping lives in RAM only, for the duration of one request. Logs, the
-  database, and the dashboard contain redacted data only.
+- The placeholder mapping lives in RAM only, for the duration of one request. Logs and the
+  database contain redacted data only, and so does the dashboard with two exceptions, both
+  behind the admin token and on explicit request: revealing a single masked value (kept in
+  RAM for at most one hour, ADR-0018) and editing the name lists (ADR-0021).
 - tollgate refuses to start on a wildcard address or outside the Tailscale ranges.
   CLIProxyAPI binds to loopback only.
 - Account tokens and name lists are encrypted at rest with AES-256-GCM.

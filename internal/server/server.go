@@ -92,9 +92,18 @@ type Options struct {
 	AccountResponseObserver func(string, http.Header)
 	// Frontend serves GET/HEAD of "/", "/index.html", "/favicon.svg" and "/assets/" (optional).
 	Frontend http.Handler
+	// Reveal is optional and keeps the values behind the redact-stage masks
+	// in RAM for the admin (ADR-0018).
+	Reveal Revealer
 	// Status serves GET /status for client scripts after the client-key check
 	// (#140). Without it /status answers 503.
 	Status http.Handler
+}
+
+// Revealer keeps the plaintext of redact-stage matches in RAM (ADR-0018).
+// Remember must not modify its arguments.
+type Revealer interface {
+	Remember(traceID string, matches []pipeline.Match, values map[string]string)
 }
 
 // Server forwards requests to CLIProxyAPI after running the pipeline.
@@ -107,6 +116,7 @@ type Server struct {
 	observe       func(store.Trace)
 	onResp        func(http.Header)
 	onAccountResp func(string, http.Header)
+	reveal        Revealer
 	status        http.Handler
 	runner        *pipeline.Runner
 	store         Store
@@ -138,7 +148,7 @@ func New(o Options) (*Server, error) {
 		tr = t
 	}
 	s := &Server{accountGate: o.AccountGate, accountReady: o.AccountReady, accountID: o.AccountID,
-		admin: o.Admin, frontend: o.Frontend, observe: o.TraceObserver, onResp: o.ResponseObserver, onAccountResp: o.AccountResponseObserver, status: o.Status,
+		admin: o.Admin, frontend: o.Frontend, observe: o.TraceObserver, onResp: o.ResponseObserver, onAccountResp: o.AccountResponseObserver, reveal: o.Reveal, status: o.Status,
 		runner: o.Runner, store: o.Store,
 		base: "http://" + strings.TrimPrefix(strings.TrimRight(o.UpstreamURL, "/"), "http://"),
 		key:  o.UpstreamKey, maxBody: o.MaxBodyBytes, log: o.Logger,
@@ -302,6 +312,7 @@ func (s *Server) proxy(w http.ResponseWriter, r *http.Request) (traceID string, 
 		Method: r.Method, Path: r.URL.Path, Header: r.Header, Body: body,
 	})
 	traced := s.recordTrace(r.Context(), req, tr, accountID)
+	s.rememberForReveal(req, tr)
 	if perr != nil {
 		var se *pipeline.StageError
 		kind := "pipeline"
@@ -321,6 +332,20 @@ func (s *Server) proxy(w http.ResponseWriter, r *http.Request) (traceID string, 
 	s.logUsage(req, res.status, res.kind, res.usage)
 	s.finishTrace(traced, req, start, res)
 	return req.TraceID, res.kind == "stream_aborted"
+}
+
+// rememberForReveal hands the redact-stage matches and the request's
+// placeholder mapping to the reveal store (ADR-0018). It only reads; the
+// request and its body stay unchanged.
+func (s *Server) rememberForReveal(req *pipeline.Request, tr *pipeline.Trace) {
+	if s.reveal == nil || req == nil || tr == nil || len(req.Placeholders) == 0 {
+		return
+	}
+	for _, st := range tr.Stages {
+		if st.Name == redact.StageName && !st.Failed {
+			s.reveal.Remember(req.TraceID, st.Matches, req.Placeholders)
+		}
+	}
 }
 
 // forwardResult is what forward reports about one request: the status sent

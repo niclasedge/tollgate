@@ -7,6 +7,7 @@
   import { hrefFor } from '../router.svelte';
   import AccountCard from '../components/AccountCard.svelte';
   import LimitCard from '../components/LimitCard.svelte';
+  import RevealMask from '../components/RevealMask.svelte';
   import StatusDot from '../components/StatusDot.svelte';
   import type { Account } from '../types/accounts';
   import type { CostReport, Redaction, ServiceHealth, Status, TraceSummary } from '../types/dashboard';
@@ -275,7 +276,7 @@
   {#if redactions && redactions.length === 0}
     <p class="muted">Noch keine Redactions.</p>
   {:else if redactions}
-    <!-- Type, placeholder, mask (computed by the redact stage, issue #112) and rule: the replaced value never reaches the frontend. -->
+    <!-- Type, placeholder, mask (computed by the redact stage, issue #112) and rule: the replaced value reaches the frontend only on right click (ADR-0018). -->
     <ul class="recent red">
       {#each redactions as r, i (i)}
         <li>
@@ -284,7 +285,8 @@
             <span class="client">{r.client_name || '–'}</span>
             <span class="type">{r.type}</span>
             <span class="ph mono">{r.placeholder || '–'}</span>
-            <span class="mask mono" title="Maske">{r.mask || '–'}</span>
+            <!-- Rows are keyed by index: a new redaction in this row must drop a shown or pending value. -->
+            <span class="mask mono">{#key `${r.trace_id}|${r.placeholder}`}<RevealMask traceId={r.trace_id} type={r.type} placeholder={r.placeholder} mask={r.mask} />{/key}</span>
             <span class="rule muted">{#if r.rule !== r.type}{r.rule}{/if}</span>
           </a>
         </li>

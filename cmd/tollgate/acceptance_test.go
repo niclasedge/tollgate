@@ -789,6 +789,9 @@ func TestNoPlaintextInDBLogsAndAdminAPI(t *testing.T) {
 
 	run := runCacheSession(t, e)
 	runFixtures(t, e)
+	// Reveal (ADR-0018) while the event stream is captured; every source below
+	// is read afterwards and must still be free of plaintext.
+	revealAll(t, e)
 	time.Sleep(200 * time.Millisecond) // let the last trace events arrive
 	stopEvents()
 	<-evDone
@@ -927,3 +930,122 @@ func jsonString(s string) string {
 
 // hiddenMaskRE is the mask of confidential types: bullets and the length only.
 var hiddenMaskRE = regexp.MustCompile(`^••• \([0-9]+\)$`)
+
+// revealAll asks POST /api/reveal for every placeholder of every trace. The
+// answers hold plaintext by design and are not added to the leak sources.
+// Positive control: canaries come back; the word list never does; without
+// admin token the endpoint answers 401; the access log names type and
+// placeholder only.
+func revealAll(t *testing.T, e *accEnv) {
+	t.Helper()
+	_, body := call(t, http.MethodGet, e.base+"/api/traces?limit=200", e.admin, "")
+	var list struct {
+		Traces []struct {
+			ID string `json:"id"`
+		} `json:"traces"`
+	}
+	if err := json.Unmarshal(body, &list); err != nil || len(list.Traces) == 0 {
+		t.Fatalf("traces: %v %s", err, body)
+	}
+	type target struct{ trace, typ, ph string }
+	var targets []target
+	seen := map[target]bool{}
+	for _, tr := range list.Traces {
+		_, body := call(t, http.MethodGet, e.base+"/api/traces/"+tr.ID, e.admin, "")
+		var d struct {
+			Stages []struct {
+				Matches []struct {
+					Type        string `json:"type"`
+					Placeholder string `json:"placeholder"`
+				} `json:"matches"`
+			} `json:"stages"`
+		}
+		if err := json.Unmarshal(body, &d); err != nil {
+			t.Fatal(err)
+		}
+		for _, s := range d.Stages {
+			for _, m := range s.Matches {
+				x := target{tr.ID, m.Type, m.Placeholder}
+				if !seen[x] {
+					seen[x] = true
+					targets = append(targets, x)
+				}
+			}
+		}
+	}
+
+	reveal := func(bearer string, x target) (int, http.Header, []byte) {
+		b, _ := marshalNoEscape(map[string]string{"trace_id": x.trace, "placeholder": x.ph})
+		req, err := http.NewRequest(http.MethodPost, e.base+"/api/reveal", bytes.NewReader(b))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if bearer != "" {
+			req.Header.Set("Authorization", "Bearer "+bearer)
+		}
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer resp.Body.Close()
+		out, _ := io.ReadAll(resp.Body)
+		return resp.StatusCode, resp.Header, out
+	}
+
+	if len(targets) == 0 {
+		t.Fatal("no placeholders to reveal")
+	}
+	if code, _, out := reveal("", targets[0]); code != http.StatusUnauthorized {
+		t.Errorf("reveal without admin token = %d %s", code, out)
+	}
+	if code, _, out := reveal(e.key, targets[0]); code != http.StatusUnauthorized {
+		t.Errorf("reveal with a client key = %d %s", code, out)
+	}
+	if code, out := call(t, http.MethodGet, e.base+"/api/reveal", e.key, ""); code != http.StatusUnauthorized {
+		t.Errorf("GET reveal with a client key = %d %s", code, out)
+	}
+	if code, out := call(t, http.MethodGet, e.base+"/api/reveal", e.admin, ""); code == http.StatusOK {
+		t.Errorf("GET reveal = %d %s", code, out)
+	}
+	revealedCanary, hiddenWord := false, false
+	for _, x := range targets {
+		code, h, out := reveal(e.admin, x)
+		if h.Get("Cache-Control") != "no-store" {
+			t.Errorf("reveal %s: Cache-Control = %q", x.ph, h.Get("Cache-Control"))
+		}
+		switch x.typ {
+		case "word", "kunde", "vorname", "nachname", "private_key":
+			if code != http.StatusNotFound || !strings.Contains(string(out), "nicht mehr verfügbar") {
+				t.Errorf("reveal of %s (%s) = %d", x.ph, x.typ, code)
+			}
+			for _, c := range canaries {
+				if strings.Contains(string(out), c) {
+					t.Errorf("reveal of %s returned a word-list value", x.ph)
+				}
+			}
+			hiddenWord = hiddenWord || x.typ == "word"
+			continue
+		}
+		var v struct {
+			Value string `json:"value"`
+		}
+		if code != http.StatusOK || json.Unmarshal(out, &v) != nil || v.Value == "" {
+			t.Errorf("reveal of %s (%s) = %d", x.ph, x.typ, code)
+			continue
+		}
+		for _, c := range canaries {
+			if v.Value == c {
+				revealedCanary = true
+			}
+		}
+	}
+	if !revealedCanary {
+		t.Error("positive control: no canary revealed")
+	}
+	if !hiddenWord {
+		t.Error("no word-list placeholder among the reveal targets")
+	}
+	if !strings.Contains(e.logs.String(), `"msg":"reveal"`) {
+		t.Error("no reveal access log line")
+	}
+}

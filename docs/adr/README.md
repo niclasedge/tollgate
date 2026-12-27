@@ -27,6 +27,7 @@ umgeschrieben. Ändert sich eine Entscheidung, gibt es ein neues ADR, das das al
 | [0015](0015-account-tresor-und-wechsel.md) | Account-Tresor und manueller Wechsel | Angenommen |
 | [0016](0016-cpa-refresh-barriere.md) | Kleine CPA-Erweiterung als Refresh-Barriere | Angenommen |
 | [0017](0017-cpa-egress-nur-anthropic.md) | Egress des CPA-Namespaces nur zu Anthropic | Angenommen |
+| [0018](0018-maske-aufdecken-ram.md) | Maske aufdecken, Klarwert höchstens 1 h im RAM | Angenommen |
 | [0019](0019-alarme-spool-notifier.md) | Alarme über Spool und Notifier-Container | Angenommen |
 | [0020](0020-cpa-katalog-overlay.md) | Katalog-Overlay für Modelle, die der CPA-Pin nicht kennt | Abgelöst durch 0022 |
 | [0021](0021-namenslisten-klartext-bearbeiten.md) | Namenslisten, Klartext nur zum Bearbeiten | Angenommen |
